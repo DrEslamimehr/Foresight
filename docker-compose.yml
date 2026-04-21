@@ -1,0 +1,55 @@
+version: "3.8"
+
+services:
+  carla:
+    image: carlasim/carla:0.9.14
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+    ports:
+      - "2000:2000"
+      - "2001:2001"
+      - "2002:2002"
+    command: /bin/bash -c "./CarlaUE4.sh -RenderOffScreen -nosound -quality-level=Low"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+
+  testdriver:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.testdriver
+    depends_on:
+      - carla
+      - redis
+    environment:
+      - CARLA_HOST=carla
+      - CARLA_PORT=2000
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - KLEE_PATH=/usr/local/bin/klee
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./config:/app/config
+      - ./output:/app/output
+      - ./sample_pipeline:/app/sample_pipeline
+    working_dir: /app
+    command: >
+      python -m foresight.run
+      --config config/default.yaml
+      --timeout 7200
+
+volumes:
+  redis_data:

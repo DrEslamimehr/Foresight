@@ -1,0 +1,60 @@
+# Foresight Configuration
+# ======================
+
+foresight:
+  # Priority weights for SELECTNEXT (must sum to 1.0)
+  alpha: 0.3           # Path depth weight
+  beta: 0.3            # Coverage novelty weight
+  gamma: 0.4           # Safety proximity weight
+
+  timeout: 7200         # Total time budget in seconds (2 hours)
+  max_iterations: 10000
+  seed_dir: "config/seeds"
+  seed_scenario: "straight_road"
+  output_dir: "output"
+  failure_dir: "output/failures"
+  trace_dir: "output/traces"
+  log_dir: "output/logs"
+
+carla:
+  host: "localhost"
+  port: 2000
+  timeout: 30
+  sync_mode: true
+  fixed_delta: 0.05
+  town: "Town01"
+  weather: "ClearNoon"
+
+redis:
+  host: "localhost"
+  port: 6379
+  db: 0
+  queue_name: "foresight:inputs"
+  visited_set: "foresight:visited"
+
+solver:
+  backend: "z3"
+  timeout: 60
+  max_memory: 4096
+
+klee:
+  binary: "klee"
+  timeout: 120
+  max_memory: 8192
+  output_dir: "output/klee"
+
+pipeline:
+  binary: "sample_pipeline/build/av_pipeline"
+  trace_file: "output/traces/path.trace"
+  instrumented: true
+
+safety:
+  check_collision: true
+  check_off_road: true
+  collision_threshold: 0.0
+  off_road_threshold: 0.5
+
+logging:
+  level: "INFO"
+  file: "output/logs/foresight.log"
+  console: true

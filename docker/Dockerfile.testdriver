@@ -1,0 +1,48 @@
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONUNBUFFERED=1
+
+# System dependencies
+RUN apt-get update && apt-get install -y \
+    python3.9 \
+    python3.9-dev \
+    python3-pip \
+    cmake \
+    build-essential \
+    git \
+    wget \
+    libz3-dev \
+    z3 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install KLEE dependencies (optional)
+RUN apt-get update && apt-get install -y \
+    llvm-14 \
+    clang-14 \
+    llvm-14-dev \
+    && rm -rf /var/lib/apt/lists/* || true
+
+WORKDIR /app
+
+# Python dependencies
+COPY requirements.txt .
+RUN pip3 install --no-cache-dir -r requirements.txt
+
+# Install CARLA Python API
+RUN pip3 install carla==0.9.14 || echo "CARLA egg may need manual install"
+
+# Copy source
+COPY . .
+
+# Install foresight
+RUN pip3 install -e .
+
+# Build sample pipeline
+RUN cd sample_pipeline && mkdir -p build && cd build && \
+    cmake .. && make -j$(nproc) || echo "Sample pipeline build skipped"
+
+RUN mkdir -p output/failures output/traces output/logs
+
+ENTRYPOINT ["python3", "-m", "foresight.run"]
+CMD ["--config", "config/default.yaml"]
